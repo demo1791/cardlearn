@@ -18,6 +18,7 @@ pub struct Card {
 pub struct StateData {
     pub cards: Vec<Card>,
     pub categories: Vec<String>,
+    pub groups_completed: i64,
 }
 
 pub fn init(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -51,6 +52,10 @@ fn create_tables(conn: &Connection) -> rusqlite::Result<()> {
             card_id TEXT NOT NULL,
             result TEXT NOT NULL,
             reviewed_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
         );",
     )
 }
@@ -126,21 +131,19 @@ fn row_to_card(row: &rusqlite::Row) -> rusqlite::Result<Card> {
     })
 }
 
+pub fn load_all_cards(conn: &Connection) -> rusqlite::Result<Vec<Card>> {
+    let mut stmt = conn.prepare(
+        "SELECT c.id, c.question, c.answer, c.mastered, COALESCE(g.name, '未分类')
+         FROM cards c LEFT JOIN categories g ON c.category_id = g.id
+         ORDER BY c.rowid",
+    )?;
+    stmt.query_map([], row_to_card)?.collect()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn load_state(db: State<AppDb>) -> Result<StateData, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    let mut stmt = conn
-        .prepare(
-            "SELECT c.id, c.question, c.answer, c.mastered, COALESCE(g.name, '未分类')
-             FROM cards c LEFT JOIN categories g ON c.category_id = g.id
-             ORDER BY c.rowid",
-        )
-        .map_err(|e| e.to_string())?;
-    let cards = stmt
-        .query_map([], row_to_card)
-        .map_err(|e| e.to_string())?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
+    let cards = load_all_cards(&conn).map_err(|e| e.to_string())?;
 
     let mut stmt = conn
         .prepare("SELECT name FROM categories ORDER BY sort_order, name")
@@ -151,7 +154,19 @@ pub fn load_state(db: State<AppDb>) -> Result<StateData, String> {
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
 
-    Ok(StateData { cards, categories })
+    let groups_completed: i64 = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'groups_completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+
+    Ok(StateData {
+        cards,
+        categories,
+        groups_completed,
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -233,4 +248,42 @@ pub fn batch_save_cards(db: State<AppDb>, cards: Vec<Card>) -> Result<(), String
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn record_group_completed(db: State<AppDb>) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let current: i64 = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'groups_completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('groups_completed', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = ?1",
+        params![current + 1],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn load_unmastered(db: State<AppDb>) -> Result<Vec<Card>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT c.id, c.question, c.answer, c.mastered, COALESCE(g.name, '未分类')
+             FROM cards c LEFT JOIN categories g ON c.category_id = g.id
+             WHERE c.mastered = 0 AND c.id IN (SELECT DISTINCT card_id FROM review_logs)
+             ORDER BY c.rowid",
+        )
+        .map_err(|e| e.to_string())?;
+    let cards = stmt
+        .query_map([], row_to_card)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    Ok(cards)
 }

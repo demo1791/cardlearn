@@ -20,16 +20,33 @@
 
     <main class="manage">
       <section class="panel">
-        <h2>AI 生成卡片</h2>
-        <p class="panel-desc">粘贴一段课件文字，AI 自动切成若干张问答卡，确认后入库。</p>
-        <textarea id="ai-input" class="field" rows="5" placeholder="例如：数据库的外键是表中的一个字段，指向另一张表的主键……"></textarea>
-        <button class="btn primary" id="ai-generate-btn">AI 生成</button>
-        <div class="ai-drafts" id="ai-drafts" hidden>
-          <h3>生成草稿（可逐条修改或删除，确认后入库）</h3>
-          <div id="ai-draft-list"></div>
-          <div class="draft-actions">
-            <button class="btn success" id="ai-confirm-btn">确认入库</button>
-            <button class="btn" id="ai-cancel-btn">取消</button>
+        <h2>AI 助手</h2>
+        <div class="ai-mode-switch">
+          <button class="ai-mode-btn active" id="ai-mode-entry">录入模式</button>
+          <button class="ai-mode-btn" id="ai-mode-query">查询模式</button>
+        </div>
+
+        <div id="entry-mode">
+          <p class="panel-desc">粘贴一段课件文字，AI 自动切成若干张问答卡，确认后入库。</p>
+          <textarea id="ai-input" class="field" rows="5" placeholder="例如：数据库的外键是表中的一个字段，指向另一张表的主键……"></textarea>
+          <button class="btn primary" id="ai-generate-btn">AI 生成</button>
+          <div class="ai-drafts" id="ai-drafts" hidden>
+            <h3>生成草稿（可逐条修改或删除，确认后入库）</h3>
+            <div id="ai-draft-list"></div>
+            <div class="draft-actions">
+              <button class="btn success" id="ai-confirm-btn">确认入库</button>
+              <button class="btn" id="ai-cancel-btn">取消</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="query-mode" hidden>
+          <p class="panel-desc">针对已入库的知识点提问，AI 只依据题库内容回答。</p>
+          <textarea id="query-input" class="field" rows="2" placeholder="例如：什么是数据库的外键？"></textarea>
+          <button class="btn primary" id="query-btn">查询</button>
+          <div class="query-output" id="query-output" hidden>
+            <h3>回答</h3>
+            <p id="query-answer"></p>
           </div>
         </div>
       </section>

@@ -1,20 +1,26 @@
-// model.js —— 状态与数据访问（V2 起从 SQLite 加载，掌握状态持久化）
+// model.js —— 状态与数据访问（V2：SQLite 加载，分组学习，每组 ≤20 张）
 
 import * as db from './db.js';
 
+const MAX_GROUP = 20; // 分组学习：每组最多 20 张
+
 const state = {
-  cards: [],
+  all: [],       // 全部卡片（含掌握状态）
+  cards: [],     // 当前组的学习卡片（≤20 张）
   current: 0,
-  reviewed: new Set(), // 本轮已标记过的卡片 id
-  finished: false,
+  reviewed: new Set(), // 本组已标记过的卡片 id
+  mode: null,
+  groupsCompleted: 0, // 已完成的学习组数
 };
 
 export async function init() {
   const data = await db.loadState();
-  state.cards = data.cards || [];
+  state.all = data.cards || [];
+  state.cards = [];
   state.current = 0;
   state.reviewed.clear();
-  state.finished = false;
+  state.mode = null;
+  state.groupsCompleted = data.groups_completed || 0;
 }
 
 export function getCards() {
@@ -35,6 +41,53 @@ export function getTotal() {
 
 export function hasCards() {
   return state.cards.length > 0;
+}
+
+export function hasCompletedGroup() {
+  return state.groupsCompleted > 0;
+}
+
+// 有卡片的分类列表（去重）
+export function getAvailableCategories() {
+  return [...new Set(state.all.map((c) => c.category).filter(Boolean))];
+}
+
+export function startRandom() {
+  state.cards = shuffle(state.all).slice(0, MAX_GROUP);
+  state.mode = { type: 'random' };
+  resetRound();
+}
+
+export function startTopic(category) {
+  state.cards = shuffle(state.all.filter((c) => c.category === category)).slice(0, MAX_GROUP);
+  state.mode = { type: 'topic', category };
+  resetRound();
+}
+
+export function startUnmastered(box) {
+  state.cards = shuffle(box).slice(0, MAX_GROUP);
+  state.mode = { type: 'unmastered' };
+  resetRound();
+}
+
+// 完成一组：内存计数 + 持久化到 meta
+export function recordGroupCompleted() {
+  state.groupsCompleted += 1;
+  return db.recordGroupCompleted();
+}
+
+function resetRound() {
+  state.current = 0;
+  state.reviewed.clear();
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 export function next() {
@@ -69,24 +122,4 @@ export function getReviewedCount() {
 
 export function getMasteredCount() {
   return state.cards.filter((c) => c.mastered).length;
-}
-
-export function getUnmasteredCards() {
-  return state.cards.filter((c) => !c.mastered);
-}
-
-export function isFinished() {
-  return state.finished;
-}
-
-export function finishRound() {
-  state.finished = true;
-}
-
-export function restartUnmastered() {
-  const un = getUnmasteredCards();
-  state.cards = un.length ? un : [...state.cards];
-  state.current = 0;
-  state.reviewed.clear();
-  state.finished = false;
 }

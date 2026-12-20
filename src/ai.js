@@ -5,3 +5,7 @@ const { invoke } = window.__TAURI__.core;
 export function generateCards(text) {
   return invoke('generate_cards', { text });
 }
+
+export function queryKnowledge(question) {
+  return invoke('query_knowledge', { question });
+}

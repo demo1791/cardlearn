@@ -1,4 +1,7 @@
 use serde::{Deserialize, Serialize};
+use tauri::State;
+
+use crate::db::{load_all_cards, AppDb, Card};
 
 // DeepSeek 接入配置。
 // API Key 从 src-tauri/key.txt 读取（该文件已加入 .gitignore，不提交仓库）。
@@ -138,4 +141,124 @@ fn parse_cards(content: &str) -> Result<Vec<CardDraft>, String> {
         return Err("AI 没有生成任何有效卡片".into());
     }
     Ok(drafts)
+}
+
+// 从问题中提取关键词（去停用词后取 2/3 字片段）
+fn extract_keywords(question: &str) -> Vec<String> {
+    const STOP: &[&str] = &[
+        "什么", "是什么", "哪些", "如何", "怎么", "怎样", "为什么", "为何",
+        "请问", "请", "解释", "简述", "说明", "介绍", "区别", "关系", "特点",
+        "概念", "名词", "定义", "含义", "作用", "举例", "举例说明", "的", "了",
+        "是", "在", "与", "和", "以及", "一个", "一下", "两个", "之间", "主要",
+        "还有", "给我", "帮我", "讲一讲", "说说", "呢", "吗",
+    ];
+    let mut cleaned = question.to_string();
+    for s in STOP {
+        cleaned = cleaned.replace(s, "");
+    }
+    let cleaned: String = cleaned.chars().filter(|c| c.is_alphanumeric()).collect();
+    let chars: Vec<char> = cleaned.chars().collect();
+    let mut kws = Vec::new();
+    for len in [3usize, 2usize] {
+        if chars.len() >= len {
+            for i in 0..=(chars.len() - len) {
+                kws.push(chars[i..i + len].iter().collect());
+            }
+        }
+    }
+    kws
+}
+
+// 先按分类命中、再按关键词命中，筛出相关卡片
+fn retrieve_relevant(cards: &[Card], question: &str) -> Vec<Card> {
+    let q = question.trim();
+    let mut result: Vec<Card> = Vec::new();
+
+    for c in cards {
+        if !c.category.is_empty() && q.contains(c.category.as_str()) {
+            if !result.iter().any(|r| r.id == c.id) {
+                result.push(c.clone());
+            }
+        }
+    }
+
+    let keywords = extract_keywords(q);
+    for c in cards {
+        let text = format!("{} {}", c.question, c.answer);
+        if keywords.iter().any(|k| text.contains(k)) {
+            if !result.iter().any(|r| r.id == c.id) {
+                result.push(c.clone());
+            }
+        }
+    }
+
+    result
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn query_knowledge(db: State<'_, AppDb>, question: String) -> Result<String, String> {
+    if question.trim().is_empty() {
+        return Err("请输入要查询的问题".into());
+    }
+
+    let key = API_KEY.trim();
+    if key.is_empty() || key.starts_with("PASTE") {
+        return Err("未配置 API Key：请在 src-tauri/key.txt 填入你的 DeepSeek API Key 后重新运行".into());
+    }
+
+    let cards = {
+        let conn = db.0.lock().map_err(|e| e.to_string())?;
+        load_all_cards(&conn).map_err(|e| e.to_string())?
+    };
+    if cards.is_empty() {
+        return Err("题库还是空的，请先录入卡片".into());
+    }
+
+    let relevant = retrieve_relevant(&cards, &question);
+    if relevant.is_empty() {
+        return Err("题库里没有与问题相关的内容，请换个关键词试试".into());
+    }
+
+    let mut ctx = String::new();
+    for c in relevant.iter().take(30) {
+        let line = format!("问：{}\n答：{}\n", c.question, c.answer);
+        if ctx.len() + line.len() > 6000 {
+            break;
+        }
+        ctx.push_str(&line);
+    }
+
+    let system = "你是课程知识库问答助手。请只根据下面提供的卡片内容回答用户问题；如果卡片内容里没有相关信息，就明确回答“题库里没有找到相关内容”，不要编造。";
+    let user = format!("卡片内容：\n{}\n\n用户问题：{}", ctx, question);
+
+    let body = ChatRequest {
+        model: MODEL.to_string(),
+        messages: vec![
+            Msg {
+                role: "system".into(),
+                content: system.into(),
+            },
+            Msg {
+                role: "user".into(),
+                content: user,
+            },
+        ],
+        temperature: 0.3,
+        max_tokens: 2000,
+    };
+
+    let client = reqwest::Client::new();
+    let resp: ChatResponse = client
+        .post(format!("{}/chat/completions", API_BASE))
+        .header("Authorization", format!("Bearer {}", key))
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("请求 AI 失败：{}", e))?
+        .json()
+        .await
+        .map_err(|e| format!("解析 AI 响应失败：{}", e))?;
+
+    let choice = resp.choices.into_iter().next().ok_or("AI 没有返回任何结果")?;
+    Ok(choice.message.content.trim().to_string())
 }

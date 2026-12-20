@@ -25,3 +25,11 @@ export function saveCategory(name) {
 export function batchSaveCards(cards) {
   return invoke('batch_save_cards', { cards });
 }
+
+export function recordGroupCompleted() {
+  return invoke('record_group_completed');
+}
+
+export function loadUnmastered() {
+  return invoke('load_unmastered');
+}

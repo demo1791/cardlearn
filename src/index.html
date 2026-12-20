@@ -14,21 +14,42 @@
         <span class="brand-sub">FlashCard Learn · V2</span>
       </div>
       <div class="stats">
-        <span id="progress-text" class="stat">已复习 0 / 共 0 张</span>
+        <span id="progress-text" class="stat">已学习 0 / 共 0 张</span>
         <span id="ratio-text" class="stat">掌握 0%</span>
       </div>
       <div class="topbar-actions">
-        <select id="filter" class="filter" disabled title="筛选功能 V3 开放">
-          <option value="all">全部</option>
-          <option value="unmastered">未掌握</option>
-          <option value="mastered">已掌握</option>
-        </select>
+        <button id="change-mode-btn" class="btn ghost" hidden>更换模式</button>
         <button id="manage-btn" class="btn ghost">题库管理</button>
       </div>
     </header>
 
     <main class="container">
-      <section class="card-stage" id="card-stage">
+      <section class="mode-panel" id="mode-panel">
+        <div id="mode-view">
+          <h2>选择学习模式</h2>
+          <div class="mode-options">
+            <button class="mode-btn" id="mode-random-btn">
+              <span class="mode-name">随心学习</span>
+              <span class="mode-sub">随机抽取一组（≤20 张）</span>
+            </button>
+            <button class="mode-btn" id="mode-topic-btn">
+              <span class="mode-name">专题学习</span>
+              <span class="mode-sub">只学习某个分类（≤20 张）</span>
+            </button>
+          </div>
+          <div class="unmastered-entry">
+            <button class="btn" id="review-unmastered-btn" disabled>复习未掌握内容</button>
+            <span class="unmastered-hint">学习中被标记「未掌握」的知识点（每组 ≤20）</span>
+          </div>
+        </div>
+        <div id="topic-view" hidden>
+          <h2>选择专题</h2>
+          <div class="topic-grid" id="topic-grid"></div>
+          <button class="btn" id="topic-back-btn">返回</button>
+        </div>
+      </section>
+
+      <section class="card-stage" id="card-stage" hidden>
         <div class="empty" id="empty-state" hidden>
           <p>还没有卡片。</p>
           <p>点右上角「题库管理」手动添加，或用 AI 把课件文字生成卡片。</p>
@@ -47,7 +68,7 @@
         </div>
       </section>
 
-      <section class="controls">
+      <section class="controls" id="controls" hidden>
         <button class="btn" id="prev-btn">上一张</button>
         <button class="btn" id="show-answer-btn">显示答案</button>
         <button class="btn danger" id="unmastered-btn" disabled>未掌握</button>
@@ -56,9 +77,9 @@
       </section>
 
       <section class="summary" id="summary" hidden>
-        <h2>本轮小结</h2>
+        <h2>本组学习完成</h2>
         <p id="summary-text"></p>
-        <button class="btn primary" id="restart-btn">重刷未掌握</button>
+        <button class="btn primary" id="exit-btn">退出学习</button>
       </section>
     </main>
   </body>

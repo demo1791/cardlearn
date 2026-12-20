@@ -1,4 +1,4 @@
-// manage.js —— 题库管理页：增删改、分类、AI 生成卡片
+// manage.js —— 题库管理页：增删改、分类、AI 生成卡片与知识查询
 
 import * as db from './db.js';
 import * as ai from './ai.js';
@@ -184,6 +184,34 @@ function cancelDrafts() {
   els.aiDrafts.hidden = true;
 }
 
+function switchAiMode(mode) {
+  const entry = mode === 'entry';
+  els.entryMode.hidden = !entry;
+  els.queryMode.hidden = entry;
+  els.aiModeEntry.classList.toggle('active', entry);
+  els.aiModeQuery.classList.toggle('active', !entry);
+}
+
+async function aiQuery() {
+  const q = els.queryInput.value.trim();
+  if (!q) {
+    toast('请输入要查询的问题');
+    return;
+  }
+  els.queryBtn.disabled = true;
+  els.queryBtn.textContent = '查询中…';
+  try {
+    const answer = await ai.queryKnowledge(q);
+    els.queryAnswer.textContent = answer;
+    els.queryOutput.hidden = false;
+  } catch (err) {
+    toast('查询失败：' + err);
+  } finally {
+    els.queryBtn.disabled = false;
+    els.queryBtn.textContent = '查询';
+  }
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   els.aiInput = document.querySelector('#ai-input');
   els.aiGenerateBtn = document.querySelector('#ai-generate-btn');
@@ -203,6 +231,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.listEmpty = document.querySelector('#list-empty');
   els.cardTable = document.querySelector('#card-table');
   els.tbody = document.querySelector('#card-tbody');
+  els.aiModeEntry = document.querySelector('#ai-mode-entry');
+  els.aiModeQuery = document.querySelector('#ai-mode-query');
+  els.entryMode = document.querySelector('#entry-mode');
+  els.queryMode = document.querySelector('#query-mode');
+  els.queryInput = document.querySelector('#query-input');
+  els.queryBtn = document.querySelector('#query-btn');
+  els.queryOutput = document.querySelector('#query-output');
+  els.queryAnswer = document.querySelector('#query-answer');
 
   els.form.addEventListener('submit', submitForm);
   els.resetBtn.addEventListener('click', resetForm);
@@ -211,6 +247,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.aiCancelBtn.addEventListener('click', cancelDrafts);
   els.tbody.addEventListener('click', onTableClick);
   els.draftList.addEventListener('click', onDraftClick);
+  els.aiModeEntry.addEventListener('click', () => switchAiMode('entry'));
+  els.aiModeQuery.addEventListener('click', () => switchAiMode('query'));
+  els.queryBtn.addEventListener('click', aiQuery);
 
   try {
     await load();

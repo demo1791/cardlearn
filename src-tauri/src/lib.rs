@@ -16,7 +16,10 @@ pub fn run() {
             db::log_review,
             db::save_category,
             db::batch_save_cards,
-            ai::generate_cards
+            db::record_group_completed,
+            db::load_unmastered,
+            ai::generate_cards,
+            ai::query_knowledge
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

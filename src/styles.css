@@ -22,6 +22,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -283,6 +287,103 @@ body {
   color: var(--text);
 }
 
+/* 模式选择 */
+.mode-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  text-align: center;
+  max-width: 560px;
+  width: 100%;
+  box-shadow: 0 6px 20px rgba(31, 58, 95, 0.06);
+}
+
+.mode-panel h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  color: var(--blue);
+}
+
+.mode-options {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.mode-btn {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mode-btn:hover {
+  border-color: var(--blue-soft);
+  box-shadow: 0 4px 12px rgba(31, 58, 95, 0.08);
+}
+
+.mode-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mode-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.topic-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 8px 0 16px;
+}
+
+.topic-btn {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.topic-btn:hover {
+  border-color: var(--blue-soft);
+  background: #eef3f9;
+}
+
+/* 复习未掌握内容 */
+.unmastered-entry {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.unmastered-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* ============ 管理页 ============ */
 .manage {
   flex: 1;
@@ -441,6 +542,52 @@ body {
   display: flex;
   gap: 10px;
   margin-top: 6px;
+}
+
+/* AI 模式切换与查询 */
+.ai-mode-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ai-mode-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ai-mode-btn.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.query-output {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fafbfd;
+}
+
+.query-output h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--blue);
+}
+
+.query-output p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  line-height: 1.7;
 }
 
 /* Toast */
