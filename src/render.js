@@ -1,4 +1,4 @@
-// render.js —— 负责把 model 状态渲染到界面
+// render.js —— 把 model 状态渲染到界面
 
 import * as model from './model.js';
 
@@ -9,6 +9,15 @@ export function init(refs) {
 }
 
 export function renderCard() {
+  if (!model.hasCards()) {
+    els.card.hidden = true;
+    els.emptyState.hidden = false;
+    updateProgress();
+    updateControls();
+    return;
+  }
+  els.card.hidden = false;
+  els.emptyState.hidden = true;
   const c = model.getCurrentCard();
   if (!c) return;
   els.frontCategory.textContent = c.category || '未分类';
@@ -39,11 +48,12 @@ export function updateProgress() {
 
 export function updateControls() {
   const flipped = els.card.classList.contains('flipped');
-  els.masteredBtn.disabled = !flipped;
-  els.unmasteredBtn.disabled = !flipped;
-  els.showAnswerBtn.disabled = flipped;
-  els.prevBtn.disabled = model.getIndex() === 0;
-  els.nextBtn.disabled = model.getIndex() === model.getTotal() - 1;
+  const has = model.hasCards();
+  els.masteredBtn.disabled = !has || !flipped;
+  els.unmasteredBtn.disabled = !has || !flipped;
+  els.showAnswerBtn.disabled = !has || flipped;
+  els.prevBtn.disabled = !has || model.getIndex() === 0;
+  els.nextBtn.disabled = !has || model.getIndex() === model.getTotal() - 1;
 }
 
 export function showSummary() {

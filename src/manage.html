@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>题库管理 · 课程知识点闪记卡片</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="/manage.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-name">题库管理</h1>
+        <span class="brand-sub">FlashCard Learn · V2</span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn" href="index.html">返回复习</a>
+      </div>
+    </header>
+
+    <main class="manage">
+      <section class="panel">
+        <h2>AI 生成卡片</h2>
+        <p class="panel-desc">粘贴一段课件文字，AI 自动切成若干张问答卡，确认后入库。</p>
+        <textarea id="ai-input" class="field" rows="5" placeholder="例如：数据库的外键是表中的一个字段，指向另一张表的主键……"></textarea>
+        <button class="btn primary" id="ai-generate-btn">AI 生成</button>
+        <div class="ai-drafts" id="ai-drafts" hidden>
+          <h3>生成草稿（可逐条修改或删除，确认后入库）</h3>
+          <div id="ai-draft-list"></div>
+          <div class="draft-actions">
+            <button class="btn success" id="ai-confirm-btn">确认入库</button>
+            <button class="btn" id="ai-cancel-btn">取消</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 id="form-title">新增卡片（手动添加）</h2>
+        <form id="card-form" class="card-form">
+          <input type="hidden" id="f-id" />
+          <label>题面
+            <textarea id="f-question" class="field" rows="2" required></textarea>
+          </label>
+          <label>答案
+            <textarea id="f-answer" class="field" rows="3" required></textarea>
+          </label>
+          <label>分类
+            <input id="f-category" class="field" list="category-list" placeholder="如：数据库（可留空）" />
+            <datalist id="category-list"></datalist>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="save-btn">保存</button>
+            <button type="button" class="btn" id="reset-btn">重置</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>卡片列表</h2>
+        <div class="empty" id="list-empty" hidden>
+          <p>还没有卡片。可以用上面的 AI 生成，或手动添加。</p>
+        </div>
+        <table class="card-table" id="card-table">
+          <thead>
+            <tr><th>#</th><th>题面</th><th>分类</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="card-tbody"></tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

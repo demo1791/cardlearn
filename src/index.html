@@ -11,24 +11,28 @@
     <header class="topbar">
       <div class="brand">
         <h1 class="brand-name">课程知识点闪记卡片</h1>
-        <span class="brand-sub">FlashCard Learn · V1</span>
+        <span class="brand-sub">FlashCard Learn · V2</span>
       </div>
       <div class="stats">
         <span id="progress-text" class="stat">已复习 0 / 共 0 张</span>
         <span id="ratio-text" class="stat">掌握 0%</span>
       </div>
       <div class="topbar-actions">
-        <select id="filter" class="filter" disabled title="筛选功能 V2 开放">
+        <select id="filter" class="filter" disabled title="筛选功能 V3 开放">
           <option value="all">全部</option>
           <option value="unmastered">未掌握</option>
           <option value="mastered">已掌握</option>
         </select>
-        <button id="manage-btn" class="btn ghost" disabled>题库管理（V2 开放）</button>
+        <button id="manage-btn" class="btn ghost">题库管理</button>
       </div>
     </header>
 
     <main class="container">
       <section class="card-stage" id="card-stage">
+        <div class="empty" id="empty-state" hidden>
+          <p>还没有卡片。</p>
+          <p>点右上角「题库管理」手动添加，或用 AI 把课件文字生成卡片。</p>
+        </div>
         <div class="card" id="card">
           <div class="card-face card-front">
             <span class="category-tag" id="front-category">未分类</span>

@@ -1,0 +1,236 @@
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use tauri::{Manager, State};
+
+pub struct AppDb(pub Mutex<Connection>);
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Card {
+    pub id: String,
+    pub question: String,
+    pub answer: String,
+    pub category: String,
+    pub mastered: bool,
+}
+
+#[derive(Serialize)]
+pub struct StateData {
+    pub cards: Vec<Card>,
+    pub categories: Vec<String>,
+}
+
+pub fn init(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = app.path().app_data_dir()?;
+    std::fs::create_dir_all(&dir)?;
+    let conn = Connection::open(dir.join("cardlearn.db"))?;
+    create_tables(&conn)?;
+    seed_if_empty(&conn)?;
+    app.manage(AppDb(Mutex::new(conn)));
+    Ok(())
+}
+
+fn create_tables(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS categories (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS cards (
+            id TEXT PRIMARY KEY,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            category_id TEXT,
+            mastered INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT,
+            updated_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS review_logs (
+            id TEXT PRIMARY KEY,
+            card_id TEXT NOT NULL,
+            result TEXT NOT NULL,
+            reviewed_at TEXT NOT NULL
+        );",
+    )
+}
+
+fn now_iso() -> String {
+    chrono::Utc::now().to_rfc3339()
+}
+
+fn gen_id(prefix: &str) -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let ns = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    format!("{}{}", prefix, ns)
+}
+
+fn get_or_create_category(conn: &Connection, name: &str) -> rusqlite::Result<String> {
+    let name = name.trim();
+    let name = if name.is_empty() { "未分类" } else { name };
+    if let Ok(id) = conn.query_row(
+        "SELECT id FROM categories WHERE name = ?1",
+        params![name],
+        |r| r.get::<_, String>(0),
+    ) {
+        return Ok(id);
+    }
+    let id = gen_id("g");
+    conn.execute(
+        "INSERT OR IGNORE INTO categories (id, name, sort_order) VALUES (?1, ?2, 0)",
+        params![id, name],
+    )?;
+    conn.query_row(
+        "SELECT id FROM categories WHERE name = ?1",
+        params![name],
+        |r| r.get(0),
+    )
+}
+
+fn seed_if_empty(conn: &Connection) -> rusqlite::Result<()> {
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM cards", [], |r| r.get(0))?;
+    if count > 0 {
+        return Ok(());
+    }
+    let samples = [
+        ("什么是数据库的“外键”？", "外键是表中的一个字段，指向另一张表的主键，用来建立表之间的关系并保证引用完整性。", "数据库"),
+        ("HTTP 与 HTTPS 的主要区别是什么？", "HTTPS 在 HTTP 基础上加了 TLS/SSL 加密，传输中的内容被加密，可防止窃听与篡改。", "网络"),
+        ("什么是“索引”？", "索引是数据库为加速查询而维护的一种数据结构，类似书的目录，能加快查找，但会增加写入开销。", "数据库"),
+        ("解释“闭包”（closure）。", "闭包是函数连同它捕获的外部变量的组合，让内层函数能访问外层函数的局部变量，即使外层函数已返回。", "编程"),
+        ("什么是“事务”（transaction）？", "事务是一组要么全部成功、要么全部回滚的操作，用于保证数据一致性，具有 ACID 特性。", "数据库"),
+        ("进程与线程的区别是什么？", "进程是资源分配的基本单位，线程是 CPU 调度的基本单位；同一进程内的线程共享内存，进程之间相互隔离。", "操作系统"),
+    ];
+    for (i, (q, a, cat)) in samples.iter().enumerate() {
+        let cat_id = get_or_create_category(conn, cat)?;
+        let now = now_iso();
+        conn.execute(
+            "INSERT INTO cards (id, question, answer, category_id, mastered, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5)",
+            params![format!("seed{}", i + 1), q, a, cat_id, now],
+        )?;
+    }
+    Ok(())
+}
+
+fn row_to_card(row: &rusqlite::Row) -> rusqlite::Result<Card> {
+    let mastered: i64 = row.get(3)?;
+    Ok(Card {
+        id: row.get(0)?,
+        question: row.get(1)?,
+        answer: row.get(2)?,
+        mastered: mastered != 0,
+        category: row.get(4)?,
+    })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn load_state(db: State<AppDb>) -> Result<StateData, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT c.id, c.question, c.answer, c.mastered, COALESCE(g.name, '未分类')
+             FROM cards c LEFT JOIN categories g ON c.category_id = g.id
+             ORDER BY c.rowid",
+        )
+        .map_err(|e| e.to_string())?;
+    let cards = stmt
+        .query_map([], row_to_card)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    let mut stmt = conn
+        .prepare("SELECT name FROM categories ORDER BY sort_order, name")
+        .map_err(|e| e.to_string())?;
+    let categories = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    Ok(StateData { cards, categories })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn save_card(db: State<AppDb>, card: Card) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let cat_id = get_or_create_category(&conn, &card.category).map_err(|e| e.to_string())?;
+    let now = now_iso();
+    let mastered = if card.mastered { 1 } else { 0 };
+    conn.execute(
+        "INSERT INTO cards (id, question, answer, category_id, mastered, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
+         ON CONFLICT(id) DO UPDATE SET
+           question = excluded.question,
+           answer = excluded.answer,
+           category_id = excluded.category_id,
+           mastered = excluded.mastered,
+           updated_at = excluded.updated_at",
+        params![card.id, card.question, card.answer, cat_id, mastered, now],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn delete_card(db: State<AppDb>, id: String) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM review_logs WHERE card_id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM cards WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn log_review(db: State<AppDb>, card_id: String, result: String) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let mastered = if result == "mastered" { 1 } else { 0 };
+    let now = now_iso();
+    conn.execute(
+        "INSERT INTO review_logs (id, card_id, result, reviewed_at) VALUES (?1, ?2, ?3, ?4)",
+        params![gen_id("r"), card_id, result, now],
+    )
+    .map_err(|e| e.to_string())?;
+    conn.execute(
+        "UPDATE cards SET mastered = ?1, updated_at = ?2 WHERE id = ?3",
+        params![mastered, now, card_id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn save_category(db: State<AppDb>, name: String) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    get_or_create_category(&conn, &name).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn batch_save_cards(db: State<AppDb>, cards: Vec<Card>) -> Result<(), String> {
+    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    for card in cards {
+        let cat_id = get_or_create_category(&tx, &card.category).map_err(|e| e.to_string())?;
+        let now = now_iso();
+        let mastered = if card.mastered { 1 } else { 0 };
+        tx.execute(
+            "INSERT INTO cards (id, question, answer, category_id, mastered, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
+             ON CONFLICT(id) DO UPDATE SET
+               question = excluded.question,
+               answer = excluded.answer,
+               category_id = excluded.category_id,
+               mastered = excluded.mastered,
+               updated_at = excluded.updated_at",
+            params![card.id, card.question, card.answer, cat_id, mastered, now],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(())
+}

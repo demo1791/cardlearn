@@ -2,6 +2,7 @@
 
 import * as model from './model.js';
 import * as render from './render.js';
+import { toast } from './util.js';
 
 export function bind(refs) {
   refs.card.addEventListener('click', () => render.toggleFlip());
@@ -11,13 +12,21 @@ export function bind(refs) {
     render.setFlipped(false);
   });
 
-  refs.masteredBtn.addEventListener('click', () => {
-    model.markMastered();
-    afterMark();
+  refs.masteredBtn.addEventListener('click', async () => {
+    try {
+      await model.markMastered();
+      afterMark();
+    } catch (e) {
+      toast('保存失败：' + e);
+    }
   });
-  refs.unmasteredBtn.addEventListener('click', () => {
-    model.markUnmastered();
-    afterMark();
+  refs.unmasteredBtn.addEventListener('click', async () => {
+    try {
+      await model.markUnmastered();
+      afterMark();
+    } catch (e) {
+      toast('保存失败：' + e);
+    }
   });
 
   refs.prevBtn.addEventListener('click', () => {
@@ -33,6 +42,10 @@ export function bind(refs) {
     model.restartUnmastered();
     render.hideSummary();
     render.renderCard();
+  });
+
+  refs.manageBtn.addEventListener('click', () => {
+    window.location.href = 'manage.html';
   });
 }
 

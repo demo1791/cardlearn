@@ -95,6 +95,20 @@ body {
   gap: 24px;
 }
 
+/* 空状态 */
+.empty {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty p {
+  margin: 4px 0;
+}
+
 /* 卡片与翻转 */
 .card-stage {
   perspective: 1200px;
@@ -190,6 +204,7 @@ body {
   cursor: pointer;
   background: var(--surface);
   color: var(--text);
+  text-decoration: none;
   transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
@@ -234,6 +249,12 @@ body {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
+.btn.small {
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
 .controls {
   display: flex;
   gap: 10px;
@@ -260,6 +281,189 @@ body {
 .summary p {
   margin: 0 0 16px;
   color: var(--text);
+}
+
+/* ============ 管理页 ============ */
+.manage {
+  flex: 1;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-shadow: 0 4px 14px rgba(31, 58, 95, 0.05);
+}
+
+.panel h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--blue);
+}
+
+.panel h3 {
+  margin: 14px 0 10px;
+  font-size: 15px;
+}
+
+.panel-desc {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--blue-soft);
+}
+
+.card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.card-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* 卡片列表 */
+.card-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.card-table th,
+.card-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.card-table th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.cell-q {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+/* AI 草稿 */
+.ai-drafts {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.draft {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.draft-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.draft-field label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.draft-field input,
+.draft-field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+}
+
+.draft-field textarea {
+  resize: vertical;
+}
+
+.draft-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* Toast */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--blue);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  max-width: 80%;
+  box-shadow: 0 6px 20px rgba(31, 58, 95, 0.25);
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* 响应式：窄屏单列、按钮下移 */

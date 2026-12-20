@@ -3,10 +3,12 @@
 import * as model from './model.js';
 import * as render from './render.js';
 import * as ui from './ui.js';
+import { toast } from './util.js';
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   const refs = {
     card: document.querySelector('#card'),
+    emptyState: document.querySelector('#empty-state'),
     frontCategory: document.querySelector('#front-category'),
     frontText: document.querySelector('#front-text'),
     backText: document.querySelector('#back-text'),
@@ -21,9 +23,15 @@ window.addEventListener('DOMContentLoaded', () => {
     summary: document.querySelector('#summary'),
     summaryText: document.querySelector('#summary-text'),
     restartBtn: document.querySelector('#restart-btn'),
+    manageBtn: document.querySelector('#manage-btn'),
   };
 
   render.init(refs);
   ui.bind(refs);
+  try {
+    await model.init();
+  } catch (e) {
+    toast('加载数据失败：' + e);
+  }
   render.renderCard();
 });
