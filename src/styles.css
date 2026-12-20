@@ -3,13 +3,21 @@
   --blue-soft: #2c4f7d;
   --orange: #e8792b;
   --orange-hover: #cf6a22;
-  --bg: #f5f6f8;
+  --teal: #0e8f9c;
+  --teal-hover: #0c7a86;
+  --slate: #64748b;
+  --slate-hover: #526176;
+  --next-blue: #3b82f6;
+  --next-blue-hover: #2563eb;
+  --bg: #eaf0f8;
   --surface: #ffffff;
   --text: #22303f;
   --muted: #7a8896;
   --border: #e3e7ec;
-  --danger: #c2403a;
-  --success: #2f7d4f;
+  --danger: #dc3545;
+  --danger-hover: #c82333;
+  --success: #2e9e5b;
+  --success-hover: #25874b;
   font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -229,6 +237,7 @@ body {
 
 .btn.primary:hover:not(:disabled) {
   background: var(--blue-soft);
+  border-color: var(--blue-soft);
 }
 
 .btn.success {
@@ -237,10 +246,64 @@ body {
   border-color: var(--success);
 }
 
+.btn.success:hover:not(:disabled) {
+  background: var(--success-hover);
+  border-color: var(--success-hover);
+}
+
 .btn.danger {
   background: var(--danger);
   color: #fff;
   border-color: var(--danger);
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+.btn.next {
+  background: var(--next-blue);
+  color: #fff;
+  border-color: var(--next-blue);
+}
+
+.btn.next:hover:not(:disabled) {
+  background: var(--next-blue-hover);
+  border-color: var(--next-blue-hover);
+}
+
+.btn.answer {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+
+.btn.answer:hover:not(:disabled) {
+  background: var(--teal-hover);
+  border-color: var(--teal-hover);
+}
+
+.btn.prev {
+  background: var(--slate);
+  color: #fff;
+  border-color: var(--slate);
+}
+
+.btn.prev:hover:not(:disabled) {
+  background: var(--slate-hover);
+  border-color: var(--slate-hover);
+}
+
+.btn.warn {
+  background: var(--orange);
+  color: #fff;
+  border-color: var(--orange);
+}
+
+.btn.warn:hover:not(:disabled) {
+  background: var(--orange-hover);
+  border-color: var(--orange-hover);
 }
 
 .btn.ghost {
@@ -330,6 +393,32 @@ body {
 .mode-btn:hover {
   border-color: var(--blue-soft);
   box-shadow: 0 4px 12px rgba(31, 58, 95, 0.08);
+}
+
+.mode-btn.mode-random {
+  background: #eef3ff;
+  border-color: #bcd0f5;
+}
+
+.mode-btn.mode-random:hover {
+  border-color: var(--blue-soft);
+}
+
+.mode-btn.mode-random .mode-name {
+  color: var(--blue);
+}
+
+.mode-btn.mode-topic {
+  background: #fff4ec;
+  border-color: #f5d4b8;
+}
+
+.mode-btn.mode-topic:hover {
+  border-color: var(--orange);
+}
+
+.mode-btn.mode-topic .mode-name {
+  color: var(--orange);
 }
 
 .mode-name {

@@ -11,7 +11,7 @@
     <header class="topbar">
       <div class="brand">
         <h1 class="brand-name">课程知识点闪记卡片</h1>
-        <span class="brand-sub">FlashCard Learn · V2</span>
+        <span class="brand-sub">FlashCard Learn · V3</span>
       </div>
       <div class="stats">
         <span id="progress-text" class="stat">已学习 0 / 共 0 张</span>
@@ -28,17 +28,17 @@
         <div id="mode-view">
           <h2>选择学习模式</h2>
           <div class="mode-options">
-            <button class="mode-btn" id="mode-random-btn">
+            <button class="mode-btn mode-random" id="mode-random-btn">
               <span class="mode-name">随心学习</span>
               <span class="mode-sub">随机抽取一组（≤20 张）</span>
             </button>
-            <button class="mode-btn" id="mode-topic-btn">
+            <button class="mode-btn mode-topic" id="mode-topic-btn">
               <span class="mode-name">专题学习</span>
               <span class="mode-sub">只学习某个分类（≤20 张）</span>
             </button>
           </div>
           <div class="unmastered-entry">
-            <button class="btn" id="review-unmastered-btn" disabled>复习未掌握内容</button>
+            <button class="btn warn" id="review-unmastered-btn" disabled>复习未掌握内容</button>
             <span class="unmastered-hint">学习中被标记「未掌握」的知识点（每组 ≤20）</span>
           </div>
         </div>
@@ -69,11 +69,11 @@
       </section>
 
       <section class="controls" id="controls" hidden>
-        <button class="btn" id="prev-btn">上一张</button>
-        <button class="btn" id="show-answer-btn">显示答案</button>
+        <button class="btn prev" id="prev-btn">上一张</button>
+        <button class="btn answer" id="show-answer-btn">显示答案</button>
         <button class="btn danger" id="unmastered-btn" disabled>未掌握</button>
         <button class="btn success" id="mastered-btn" disabled>已掌握</button>
-        <button class="btn" id="next-btn">下一张</button>
+        <button class="btn next" id="next-btn">下一张</button>
       </section>
 
       <section class="summary" id="summary" hidden>
