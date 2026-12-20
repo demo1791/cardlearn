@@ -19,6 +19,7 @@ pub struct StateData {
     pub cards: Vec<Card>,
     pub categories: Vec<String>,
     pub groups_completed: i64,
+    pub review_streak: i64,
 }
 
 pub fn init(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -62,6 +63,19 @@ fn create_tables(conn: &Connection) -> rusqlite::Result<()> {
 
 fn now_iso() -> String {
     chrono::Utc::now().to_rfc3339()
+}
+
+fn today_str() -> String {
+    chrono::Utc::now()
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string()
+}
+
+fn yesterday_str() -> String {
+    (chrono::Utc::now().date_naive() - chrono::Duration::days(1))
+        .format("%Y-%m-%d")
+        .to_string()
 }
 
 fn gen_id(prefix: &str) -> String {
@@ -162,10 +176,33 @@ pub fn load_state(db: State<AppDb>) -> Result<StateData, String> {
         )
         .unwrap_or(0);
 
+    let last_review: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'last_review_date'",
+            [],
+            |r| r.get(0),
+        )
+        .ok();
+    let stored_streak: i64 = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'review_streak'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    let today = today_str();
+    let yesterday = yesterday_str();
+    let review_streak = match last_review.as_deref() {
+        Some(d) if d == today.as_str() => stored_streak,
+        Some(d) if d == yesterday.as_str() => stored_streak,
+        _ => 0,
+    };
+
     Ok(StateData {
         cards,
         categories,
         groups_completed,
+        review_streak,
     })
 }
 
@@ -213,6 +250,41 @@ pub fn log_review(db: State<AppDb>, card_id: String, result: String) -> Result<(
     conn.execute(
         "UPDATE cards SET mastered = ?1, updated_at = ?2 WHERE id = ?3",
         params![mastered, now, card_id],
+    )
+    .map_err(|e| e.to_string())?;
+
+    // 更新连续复习天数
+    let last_review: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'last_review_date'",
+            [],
+            |r| r.get(0),
+        )
+        .ok();
+    let stored_streak: i64 = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'review_streak'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    let today = today_str();
+    let yesterday = yesterday_str();
+    let new_streak = match last_review.as_deref() {
+        Some(d) if d == today.as_str() => stored_streak,
+        Some(d) if d == yesterday.as_str() => stored_streak + 1,
+        _ => 1,
+    };
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('last_review_date', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = ?1",
+        params![today],
+    )
+    .map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('review_streak', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = ?1",
+        params![new_streak],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -286,4 +358,71 @@ pub fn load_unmastered(db: State<AppDb>) -> Result<Vec<Card>, String> {
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
     Ok(cards)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn export_json(app: tauri::AppHandle, db: State<AppDb>) -> Result<String, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let cards = load_all_cards(&conn).map_err(|e| e.to_string())?;
+
+    let mut stmt = conn
+        .prepare("SELECT name FROM categories ORDER BY sort_order, name")
+        .map_err(|e| e.to_string())?;
+    let categories = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    let data = serde_json::json!({
+        "version": 1,
+        "exportedAt": now_iso(),
+        "cards": cards,
+        "categories": categories,
+    });
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let path = dir.join("cardlearn-backup.json");
+    let json = serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn import_json(db: State<AppDb>, json: String) -> Result<usize, String> {
+    let value: serde_json::Value =
+        serde_json::from_str(&json).map_err(|e| format!("JSON 解析失败：{}", e))?;
+    let version = value.get("version").and_then(|v| v.as_i64()).unwrap_or(0);
+    if version != 1 {
+        return Err("备份版本不匹配，无法导入".into());
+    }
+    let cards: Vec<Card> = match value.get("cards") {
+        Some(v) => serde_json::from_value(v.clone())
+            .map_err(|e| format!("cards 字段解析失败：{}", e))?,
+        None => return Err("备份中缺少 cards 字段".into()),
+    };
+    if cards.is_empty() {
+        return Err("备份中没有卡片".into());
+    }
+
+    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    for card in &cards {
+        let cat_id = get_or_create_category(&tx, &card.category).map_err(|e| e.to_string())?;
+        let now = now_iso();
+        let mastered = if card.mastered { 1 } else { 0 };
+        tx.execute(
+            "INSERT INTO cards (id, question, answer, category_id, mastered, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
+             ON CONFLICT(id) DO UPDATE SET
+               question = excluded.question,
+               answer = excluded.answer,
+               category_id = excluded.category_id,
+               mastered = excluded.mastered,
+               updated_at = excluded.updated_at",
+            params![card.id, card.question, card.answer, cat_id, mastered, now],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(cards.len())
 }

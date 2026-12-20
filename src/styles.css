@@ -633,6 +633,13 @@ body {
   margin-top: 6px;
 }
 
+.import-area {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* AI 模式切换与查询 */
 .ai-mode-switch {
   display: flex;

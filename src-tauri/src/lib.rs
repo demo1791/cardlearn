@@ -18,6 +18,8 @@ pub fn run() {
             db::batch_save_cards,
             db::record_group_completed,
             db::load_unmastered,
+            db::export_json,
+            db::import_json,
             ai::generate_cards,
             ai::query_knowledge
         ])

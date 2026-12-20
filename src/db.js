@@ -33,3 +33,11 @@ export function recordGroupCompleted() {
 export function loadUnmastered() {
   return invoke('load_unmastered');
 }
+
+export function exportJson() {
+  return invoke('export_json');
+}
+
+export function importJson(json) {
+  return invoke('import_json', { json });
+}

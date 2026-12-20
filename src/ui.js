@@ -41,6 +41,11 @@ export function bind(refs) {
 
   refs.exitBtn.addEventListener('click', () => render.showModeSelector());
 
+  refs.filter.addEventListener('change', () => {
+    model.setFilter(refs.filter.value);
+    render.renderCard();
+  });
+
   refs.manageBtn.addEventListener('click', () => {
     window.location.href = 'manage.html';
   });

@@ -16,6 +16,9 @@ export function showModeSelector() {
   els.controls.hidden = true;
   els.summary.hidden = true;
   els.changeModeBtn.hidden = true;
+  els.filter.hidden = true;
+  els.filter.value = 'all';
+  model.resetFilter();
   els.reviewUnmasteredBtn.disabled = !model.hasCompletedGroup();
   showModeView();
 }
@@ -41,6 +44,7 @@ export function hideModeSelector() {
   els.cardStage.hidden = false;
   els.controls.hidden = false;
   els.changeModeBtn.hidden = false;
+  els.filter.hidden = false;
 }
 
 export function renderCard() {
@@ -79,6 +83,7 @@ export function updateProgress() {
   els.progressText.textContent = `已学习 ${reviewed} / 共 ${total} 张`;
   const ratio = total ? Math.round((mastered / total) * 100) : 0;
   els.ratioText.textContent = `掌握 ${ratio}%`;
+  els.streakText.textContent = `连续 ${model.getReviewStreak()} 天`;
 }
 
 export function updateControls() {

@@ -212,6 +212,31 @@ async function aiQuery() {
   }
 }
 
+async function exportJson() {
+  try {
+    const path = await db.exportJson();
+    toast('已导出到：' + path);
+  } catch (err) {
+    toast('导出失败：' + err);
+  }
+}
+
+async function importJson() {
+  const text = els.importInput.value.trim();
+  if (!text) {
+    toast('请先粘贴要导入的 JSON 内容');
+    return;
+  }
+  try {
+    const n = await db.importJson(text);
+    toast('已导入 ' + n + ' 张卡片');
+    els.importInput.value = '';
+    await load();
+  } catch (err) {
+    toast('导入失败：' + err);
+  }
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   els.aiInput = document.querySelector('#ai-input');
   els.aiGenerateBtn = document.querySelector('#ai-generate-btn');
@@ -239,6 +264,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.queryBtn = document.querySelector('#query-btn');
   els.queryOutput = document.querySelector('#query-output');
   els.queryAnswer = document.querySelector('#query-answer');
+  els.exportBtn = document.querySelector('#export-btn');
+  els.importBtn = document.querySelector('#import-btn');
+  els.importInput = document.querySelector('#import-input');
 
   els.form.addEventListener('submit', submitForm);
   els.resetBtn.addEventListener('click', resetForm);
@@ -250,6 +278,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.aiModeEntry.addEventListener('click', () => switchAiMode('entry'));
   els.aiModeQuery.addEventListener('click', () => switchAiMode('query'));
   els.queryBtn.addEventListener('click', aiQuery);
+  els.exportBtn.addEventListener('click', exportJson);
+  els.importBtn.addEventListener('click', importJson);
 
   try {
     await load();

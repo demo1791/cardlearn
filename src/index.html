@@ -16,8 +16,14 @@
       <div class="stats">
         <span id="progress-text" class="stat">已学习 0 / 共 0 张</span>
         <span id="ratio-text" class="stat">掌握 0%</span>
+        <span id="streak-text" class="stat">连续 0 天</span>
       </div>
       <div class="topbar-actions">
+        <select id="filter" class="filter" hidden>
+          <option value="all">全部</option>
+          <option value="unmastered">未掌握</option>
+          <option value="mastered">已掌握</option>
+        </select>
         <button id="change-mode-btn" class="btn ghost" hidden>更换模式</button>
         <button id="manage-btn" class="btn ghost">题库管理</button>
       </div>
