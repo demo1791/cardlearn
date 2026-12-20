@@ -221,10 +221,9 @@ async function exportJson() {
   }
 }
 
-async function importJson() {
-  const text = els.importInput.value.trim();
-  if (!text) {
-    toast('请先粘贴要导入的 JSON 内容');
+async function doImport(text) {
+  if (!text.trim()) {
+    toast('内容为空，无法导入');
     return;
   }
   try {
@@ -234,6 +233,23 @@ async function importJson() {
     await load();
   } catch (err) {
     toast('导入失败：' + err);
+  }
+}
+
+async function importJson() {
+  await doImport(els.importInput.value);
+}
+
+async function importFile() {
+  const file = els.importFile.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    await doImport(text);
+  } catch (err) {
+    toast('读取文件失败：' + err);
+  } finally {
+    els.importFile.value = '';
   }
 }
 
@@ -267,6 +283,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.exportBtn = document.querySelector('#export-btn');
   els.importBtn = document.querySelector('#import-btn');
   els.importInput = document.querySelector('#import-input');
+  els.importFileBtn = document.querySelector('#import-file-btn');
+  els.importFile = document.querySelector('#import-file');
 
   els.form.addEventListener('submit', submitForm);
   els.resetBtn.addEventListener('click', resetForm);
@@ -280,6 +298,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   els.queryBtn.addEventListener('click', aiQuery);
   els.exportBtn.addEventListener('click', exportJson);
   els.importBtn.addEventListener('click', importJson);
+  els.importFileBtn.addEventListener('click', () => els.importFile.click());
+  els.importFile.addEventListener('change', importFile);
 
   try {
     await load();

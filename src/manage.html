@@ -87,11 +87,13 @@
 
       <section class="panel">
         <h2>备份与恢复</h2>
-        <p class="panel-desc">导出题库为 JSON 文件备份，或粘贴 JSON 恢复。</p>
+        <p class="panel-desc">导出题库为 JSON 文件备份，或选择 JSON 文件 / 粘贴 JSON 恢复。</p>
         <button class="btn" id="export-btn">导出 JSON 备份</button>
         <div class="import-area">
-          <textarea id="import-input" class="field" rows="3" placeholder="粘贴之前导出的 JSON 内容"></textarea>
-          <button class="btn primary" id="import-btn">导入</button>
+          <button class="btn" id="import-file-btn">选择 JSON 文件导入</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+          <textarea id="import-input" class="field" rows="3" placeholder="或在这里粘贴之前导出的 JSON 内容"></textarea>
+          <button class="btn primary" id="import-btn">导入粘贴内容</button>
         </div>
       </section>
     </main>
