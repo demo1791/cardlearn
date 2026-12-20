@@ -380,7 +380,7 @@ pub fn export_json(app: tauri::AppHandle, db: State<AppDb>) -> Result<String, St
         "cards": cards,
         "categories": categories,
     });
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let path = dir.join("cardlearn-backup.json");
     let json = serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?;
     std::fs::write(&path, json).map_err(|e| e.to_string())?;
